@@ -1,32 +1,32 @@
-# Consultation Booking Service
+# Модуль записи на консультации к преподавателю
 
-REST API сервис для записи студентов на консультации к преподавателям, разработанный на **FastAPI** и **Pydantic**.
-
-## Функциональность
-- Просмотр доступных и занятых временных слотов (`GET /slots`).
-- Добавление новых слотов консультаций преподавателем (`POST /slots`).
-- Запись студентов на свободные слоты с проверкой конфликтов (`POST /bookings`) и отмена записи с автоматическим освобождением слота (`DELETE /bookings/{booking_id}`).
-- Разграничение прав доступа по HTTP-заголовку `X-Role` (`teacher` / `student`).
-- Журнал уведомлений о создании и отмене записей (`GET /notifications`).
-- Отчёт о текущей загрузке преподавателя (`GET /reports/workload`).
+Учебный проект по МДК 02.02 (Метелкин Д.Р., Лапшин И.А.).  
+REST API сервис на базе **FastAPI**, реализующий запись студентов на консультации, проверку конфликтов расписания, ролевой доступ, журнал уведомлений и отчёт о загрузке преподавателя.
 
 ## Стек технологий
-- Python 3.12+
-- FastAPI, Uvicorn, Pydantic v2
+- Python 3.12+, FastAPI, Pydantic
 - Pytest, Pylint, GitHub Actions (CI)
 
-## Быстрый запуск
+## Установка и запуск
 ```bash
-git clone https://github.com/lapsinivan8011/consultation-booking.git
-cd consultation-booking
-python -m venv .venv
-source .venv/bin/activate  # для Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn src.main:app --reload
 ```
-После запуска интерактивная документация Swagger UI доступна по адресу: `http://127.0.0.1:8000/docs`.
+Документация Swagger будет доступна по адресу: `(http://127.0.0.1:8000/docs)`
 
 ## Запуск тестов
 ```bash
-pytest
+pytest -v
 ```
+
+## Основные эндпоинты
+| Метод | URL | Роль (`X-Role`) | Описание |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | Любая | Проверка работоспособности сервиса |
+| `GET` | `/slots` | Любая | Список всех слотов консультаций |
+| `POST` | `/slots` | `teacher` | Создание нового слота |
+| `GET` | `/bookings` | Любая | Список всех записей |
+| `POST` | `/bookings` | `student` | Запись на свободный слот (проверка конфликта `409`) |
+| `DELETE` | `/bookings/{id}` | Любая | Отмена записи и освобождение слота |
+| `GET` | `/notifications` | Любая | Журнал отправленных уведомлений |
+| `GET` | `/reports/workload` | `teacher` | Отчёт о загрузке преподавателя (%) |
