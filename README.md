@@ -4,7 +4,7 @@
 REST API сервис на базе **FastAPI**, реализующий запись студентов на консультации, проверку конфликтов расписания, ролевой доступ, журнал уведомлений и отчёт о загрузке преподавателя.
 
 ## Стек технологий
-- Python 3.12+, FastAPI, Pydantic
+- Python 3.12+, FastAPI, Pydantic, tkinter (GUI)
 - Pytest, Pylint, GitHub Actions (CI)
 
 ## Установка и запуск
@@ -12,6 +12,9 @@ REST API сервис на базе **FastAPI**, реализующий запи
 pip install -r requirements.txt
 uvicorn src.main:app --reload
 ```
+Запуск оконного клиента (во втором терминале):
+```bash
+py src/gui.py
 Документация Swagger будет доступна по адресу: `(http://127.0.0.1:8000/docs)`
 
 ## Запуск тестов
@@ -30,3 +33,15 @@ pytest -v
 | `DELETE` | `/bookings/{id}` | Любая | Отмена записи и освобождение слота |
 | `GET` | `/notifications` | Любая | Журнал отправленных уведомлений |
 | `GET` | `/reports/workload` | `teacher` | Отчёт о загрузке преподавателя (%) |
+
+## Интерфейс
+
+### Оконный клиент (tkinter)
+![Главное окно](docs/images/gui_main.png)
+
+### Отчёт о загрузке преподавателя
+![Отчёт преподавателя](docs/images/gui_report.png)
+
+### Документация API (Swagger UI)
+![Swagger UI — часть 1](docs/images/swagger.png)
+![Swagger UI — часть 2](docs/images/swagger2.png)
