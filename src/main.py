@@ -1,6 +1,6 @@
 """FastAPI application entry point for consultation booking."""
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
 app = FastAPI(title="Consultation Booking")
@@ -12,6 +12,7 @@ DEFAULT_SLOTS: list[dict[str, object]] = [
 ]
 
 BOOKINGS: list[dict[str, object]] = []
+NOTIFICATIONS: list[dict[str, object]] = []
 
 
 class BookingRequest(BaseModel):
@@ -19,6 +20,18 @@ class BookingRequest(BaseModel):
 
     slot_id: int
     client_name: str
+
+
+class SlotCreateRequest(BaseModel):
+    """Payload for creating a new consultation slot."""
+
+    time: str
+
+
+def _require_teacher(x_role: str) -> None:
+    """Allow access only for teacher role."""
+    if x_role != "teacher":
+        raise HTTPException(status_code=403, detail="Teacher role required")
 
 
 @app.get("/health")
@@ -33,6 +46,23 @@ def list_slots() -> dict[str, list[dict[str, object]]]:
     return {"slots": [dict(slot) for slot in DEFAULT_SLOTS]}
 
 
+@app.post("/slots", status_code=201)
+def create_slot(
+    payload: SlotCreateRequest,
+    x_role: str = Header(default="student"),
+) -> dict[str, object]:
+    """Create a new consultation slot (teacher only)."""
+    _require_teacher(x_role)
+    new_id = max((int(slot["id"]) for slot in DEFAULT_SLOTS), default=0) + 1
+    new_slot: dict[str, object] = {
+        "id": new_id,
+        "time": payload.time,
+        "available": True,
+    }
+    DEFAULT_SLOTS.append(new_slot)
+    return {"slot": dict(new_slot)}
+
+
 @app.get("/bookings")
 def list_bookings() -> dict[str, list[dict[str, object]]]:
     """Return all consultation bookings."""
@@ -40,8 +70,14 @@ def list_bookings() -> dict[str, list[dict[str, object]]]:
 
 
 @app.post("/bookings", status_code=201)
-def create_booking(payload: BookingRequest) -> dict[str, object]:
-    """Book an available consultation slot."""
+def create_booking(
+    payload: BookingRequest,
+    x_role: str = Header(default="student"),
+) -> dict[str, object]:
+    """Book an available consultation slot (student only)."""
+    if x_role != "student":
+        raise HTTPException(status_code=403, detail="Student role required")
+
     target_slot = next(
         (slot for slot in DEFAULT_SLOTS if slot["id"] == payload.slot_id),
         None,
@@ -58,6 +94,14 @@ def create_booking(payload: BookingRequest) -> dict[str, object]:
         "client_name": payload.client_name,
     }
     BOOKINGS.append(booking)
+    NOTIFICATIONS.append(
+        {
+            "event": "booking_created",
+            "booking_id": booking["id"],
+            "client_name": payload.client_name,
+            "status": "sent",
+        }
+    )
     return {"booking": dict(booking)}
 
 
@@ -77,3 +121,36 @@ def cancel_booking(booking_id: int) -> None:
         if slot["id"] == slot_id:
             slot["available"] = True
             break
+
+    NOTIFICATIONS.append(
+        {
+            "event": "booking_cancelled",
+            "booking_id": booking_id,
+            "client_name": removed_booking["client_name"],
+            "status": "sent",
+        }
+    )
+
+
+@app.get("/notifications")
+def list_notifications() -> dict[str, list[dict[str, object]]]:
+    """Return sent booking notifications."""
+    return {"notifications": [dict(item) for item in NOTIFICATIONS]}
+
+
+@app.get("/reports/workload")
+def teacher_workload_report(
+    x_role: str = Header(default="student"),
+) -> dict[str, object]:
+    """Return teacher workload statistics (teacher only)."""
+    _require_teacher(x_role)
+    total = len(DEFAULT_SLOTS)
+    booked = sum(1 for slot in DEFAULT_SLOTS if not slot["available"])
+    free = total - booked
+    load_percent = round((booked / total) * 100, 1) if total > 0 else 0.0
+    return {
+        "total_slots": total,
+        "booked_slots": booked,
+        "free_slots": free,
+        "load_percent": load_percent,
+    }
