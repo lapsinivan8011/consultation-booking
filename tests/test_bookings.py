@@ -1,4 +1,4 @@
-"""Unit tests for consultation booking endpoint."""
+"""Unit tests for consultation booking endpoints."""
 
 from fastapi.testclient import TestClient
 
@@ -52,4 +52,37 @@ def test_create_booking_missing_slot() -> None:
         "/bookings",
         json={"slot_id": 999, "client_name": "Ivan"},
     )
+    assert response.status_code == 404
+
+
+def test_list_bookings() -> None:
+    """Verify listing bookings returns created entries."""
+    _reset_state()
+    CLIENT.post("/bookings", json={"slot_id": 1, "client_name": "Ivan"})
+
+    response = CLIENT.get("/bookings")
+    assert response.status_code == 200
+    bookings = response.json()["bookings"]
+    assert len(bookings) == 1
+    assert bookings[0]["client_name"] == "Ivan"
+
+
+def test_cancel_booking_success() -> None:
+    """Verify deleting a booking returns 204 and frees the slot."""
+    _reset_state()
+    created = CLIENT.post(
+        "/bookings",
+        json={"slot_id": 1, "client_name": "Ivan"},
+    ).json()["booking"]
+
+    delete_response = CLIENT.delete(f"/bookings/{created['id']}")
+    assert delete_response.status_code == 204
+    assert CLIENT.get("/bookings").json()["bookings"] == []
+    assert CLIENT.get("/slots").json()["slots"][0]["available"] is True
+
+
+def test_cancel_booking_missing() -> None:
+    """Verify deleting a nonexistent booking returns HTTP 404."""
+    _reset_state()
+    response = CLIENT.delete("/bookings/999")
     assert response.status_code == 404
