@@ -63,3 +63,9 @@ def test_workload_report_for_teacher() -> None:
     assert data["total_slots"] == 3
     assert data["booked_slots"] == 1
     assert data["free_slots"] == 2
+
+
+def test_student_cannot_view_workload_report() -> None:
+    """Student role gets 403 when trying to view workload report."""
+    response = client.get("/reports/workload", headers={"X-Role": "student"})
+    assert response.status_code == 403

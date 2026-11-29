@@ -1,7 +1,7 @@
 """FastAPI application entry point for consultation booking."""
 
 from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 app = FastAPI(title="Consultation Booking")
 
@@ -25,7 +25,7 @@ class BookingRequest(BaseModel):
 class SlotCreateRequest(BaseModel):
     """Payload for creating a new consultation slot."""
 
-    time: str
+    time: str = Field(min_length=1)
 
 
 def _require_teacher(x_role: str) -> None:
