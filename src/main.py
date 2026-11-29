@@ -33,6 +33,12 @@ def list_slots() -> dict[str, list[dict[str, object]]]:
     return {"slots": [dict(slot) for slot in DEFAULT_SLOTS]}
 
 
+@app.get("/bookings")
+def list_bookings() -> dict[str, list[dict[str, object]]]:
+    """Return all consultation bookings."""
+    return {"bookings": [dict(booking) for booking in BOOKINGS]}
+
+
 @app.post("/bookings", status_code=201)
 def create_booking(payload: BookingRequest) -> dict[str, object]:
     """Book an available consultation slot."""
@@ -53,3 +59,21 @@ def create_booking(payload: BookingRequest) -> dict[str, object]:
     }
     BOOKINGS.append(booking)
     return {"booking": dict(booking)}
+
+
+@app.delete("/bookings/{booking_id}", status_code=204)
+def cancel_booking(booking_id: int) -> None:
+    """Cancel an existing booking and free its slot."""
+    booking_index = next(
+        (index for index, item in enumerate(BOOKINGS) if item["id"] == booking_id),
+        None,
+    )
+    if booking_index is None:
+        raise HTTPException(status_code=404, detail="Booking not found")
+
+    removed_booking = BOOKINGS.pop(booking_index)
+    slot_id = removed_booking["slot_id"]
+    for slot in DEFAULT_SLOTS:
+        if slot["id"] == slot_id:
+            slot["available"] = True
+            break
